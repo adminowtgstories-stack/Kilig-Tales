@@ -29,9 +29,9 @@ ul, ol { list-style: none; }
 .logo { height: 1.75rem; display: block; mix-blend-mode: multiply; }
 .actions { display: flex; gap: 1.5rem; color: var(--red); }
 .topbar .actions { gap: .75rem; align-items: center; }
-.topbar .actions .icon { width: 1.75rem; height: 1.75rem; }
+.topbar .actions .icon { width: 2rem; height: 2rem; }
 .topbar .actions > * { display: grid; place-items: center; }
-.topbar .actions .iconbtn { width: 1.75rem; height: 1.75rem; }
+.topbar .actions .iconbtn { width: 2rem; height: 2rem; }
 
 main { max-width: var(--content-width); margin: 0 auto; padding: 1.75rem .75rem calc(var(--bar) + 2rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 h1 { font-size: 1.6rem; padding-left: .5rem; }
@@ -119,6 +119,18 @@ h1 { font-size: 1.6rem; padding-left: .5rem; }
 .tabbar a { padding: .5rem; }
 .tabbar [aria-current="page"] { transform: translateY(-.5rem); }
 .tabbar [aria-current="page"] .icon { stroke-width: 2.5; }
+
+.site-footer { max-width: var(--content-width); margin: 0 auto; padding: 1.5rem .75rem calc(var(--bar) + env(safe-area-inset-bottom) + 1.5rem);
+  border-top: 1px solid #9f182d33; color: var(--red); display: grid; gap: 1rem; font-size: .9rem; }
+.site-footer-main { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem 2rem; }
+.footer-app { display: grid; gap: .5rem; }
+.footer-stores, .footer-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.footer-unavailable { display: inline-flex; gap: .35rem; align-items: center; padding: .45rem .65rem; border: 1px solid #9f182d66; border-radius: .75rem; background: var(--blush); font-size: .8rem; }
+.footer-unavailable small { opacity: .75; }
+.footer-nav a { text-decoration: underline; text-underline-offset: .15em; }
+.footer-nav .footer-unavailable { padding: 0; border: 0; background: none; }
+.footer-copyright { color: var(--ink); opacity: .65; font-size: .8rem; }
+body.sub .site-footer { padding-bottom: 1.5rem; }
 
 svg[hidden] { display: none; }
 h2 { font-size: 1rem; }
@@ -218,7 +230,7 @@ label.photo:focus-within { outline: 3px solid var(--red); }
   .topbar .actions { gap: .55rem; }
   .logo { height: 1.5rem; }
   .topbar .actions .icon,
-  .topbar .actions .iconbtn { width: 1.5rem; height: 1.5rem; }
+  .topbar .actions .iconbtn { width: 1.75rem; height: 1.75rem; }
 }
 @media (min-width: 900px) {
   :root { --content-width: 64rem; }
@@ -255,6 +267,25 @@ label.photo:focus-within { outline: 3px solid var(--red); }
 
   <main></main>
 
+  <footer class="site-footer">
+    <div class="site-footer-main">
+      <section class="footer-app" aria-labelledby="footer-app-title">
+        <h2 id="footer-app-title">Get the App</h2>
+        <div class="footer-stores">
+          <span class="footer-unavailable">Google Play <small>Coming soon</small></span>
+          <span class="footer-unavailable">App Store <small>Coming soon</small></span>
+        </div>
+      </section>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="page.html#terms">Terms</a>
+        <span class="footer-unavailable">Privacy <small>Coming soon</small></span>
+        <span class="footer-unavailable">Accessibility <small>Coming soon</small></span>
+        <span class="footer-unavailable">Help <small>Coming soon</small></span>
+      </nav>
+    </div>
+    <small class="footer-copyright">&copy; <span data-current-year></span> Kilig Tales</small>
+  </footer>
+
   <nav class="tabbar" aria-label="Main">
     <a href="home.html#home" aria-current="page" aria-label="Home"><svg class="icon"><use href="#i-home"/></svg></a>
     <a href="home.html#library" aria-label="Library"><svg class="icon"><use href="#i-book"/></svg></a>
@@ -286,6 +317,7 @@ const closedThreads = new Set();
 
 
 const view = document.querySelector("main");
+document.querySelectorAll("[data-current-year]").forEach((year) => { year.textContent = new Date().getFullYear(); });
 document.body.style.setProperty("--mark", `url(${document.querySelector(".logo").src})`);
 const community = []; // { id, title, author, about, chapters: [], updated }
 const save = () => {
