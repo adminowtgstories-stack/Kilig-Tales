@@ -25,7 +25,7 @@ ul, ol { list-style: none; }
 .topbar { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center;
   padding: calc(1rem + env(safe-area-inset-top)) 1.75rem 1rem; background: var(--bg);
   border-radius: 0 0 1.5rem 1.5rem; box-shadow: 0 3px 10px #0002; }
-.logo { height: 3.25rem; display: block; mix-blend-mode: multiply; }
+.logo { height: 1.75rem; display: block; mix-blend-mode: multiply; }
 .actions { display: flex; gap: 1.5rem; color: var(--red); }
 .topbar .actions { gap: .75rem; align-items: center; }
 .topbar .actions .icon { width: 1.75rem; height: 1.75rem; }
@@ -217,6 +217,7 @@ label.photo:focus-within { outline: 3px solid var(--red); }
 @media (max-width: 480px) {
   .topbar { padding-inline: 1.25rem; }
   .topbar .actions { gap: .55rem; }
+  .logo { height: 1.5rem; }
   .topbar .actions .icon,
   .topbar .actions .iconbtn { width: 1.5rem; height: 1.5rem; }
 }
@@ -242,7 +243,6 @@ label.photo:focus-within { outline: 3px solid var(--red); }
     <div class="actions">
       <a class="only-mine grid4" href="#settings" aria-label="Settings"><i></i><i></i><i></i><i></i></a>
       <button id="search-open" class="iconbtn" type="button" aria-label="Search"><svg class="icon"><use href="#i-search"/></svg></button>
-      <a href="#messages" aria-label="Messages"><svg class="icon"><use href="#i-chat"/></svg></a>
       <a href="#notifications" aria-label="Notifications"><svg class="icon"><use href="#i-bell"/></svg></a>
     </div>
     <div id="searchbar" class="searchbar" role="search" hidden>
