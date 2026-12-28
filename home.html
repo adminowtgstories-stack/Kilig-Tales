@@ -278,6 +278,7 @@ let KEY = OLD_KEY; // becomes one key per account after sign-in
 const fresh = () => ({ name: "", handle: "", streak: 0, last: 0, flutterBalance: 0, reactions: {}, stories: [], posts: [] });
 let db = fresh();
 let activeThread = null;
+const closedThreads = new Set();
 
 
 const view = document.querySelector("main");
@@ -503,7 +504,13 @@ view.addEventListener("click", async (e) => {
       render();
     }
     if (action === "reply") {
-      activeThread = activeThread === control.dataset.post ? null : control.dataset.post;
+      if (activeThread === control.dataset.post) {
+        activeThread = null;
+        closedThreads.add(control.dataset.post);
+      } else {
+        activeThread = control.dataset.post;
+        closedThreads.delete(control.dataset.post);
+      }
       render();
       if (activeThread) requestAnimationFrame(() => {
         const section = [...view.querySelectorAll("[data-comment-post]")].find((item) => item.dataset.commentPost === activeThread);
@@ -898,7 +905,9 @@ const allPosts = () => {
 };
 const isMine = (p) => !p.uid || p.uid === me();
 function threadIsOpen(rootKey) {
+  if (closedThreads.has(rootKey)) return false;
   if (activeThread === rootKey) return true;
+  if (allPosts().some((post) => post.replyTo === rootKey)) return true;
   let target = allPosts().find((post) => postKey(post) === activeThread);
   const seen = new Set();
   while (target && !seen.has(postKey(target))) {
