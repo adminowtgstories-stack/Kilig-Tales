@@ -150,6 +150,11 @@ input, textarea { font: inherit; width: 100%; padding: .6rem; border: 1px solid 
 .book-info { display: grid; min-width: 0; gap: .25rem; }
 .book-title { overflow: hidden; text-overflow: ellipsis; }
 .book-author { color: #0009; font-size: .85rem; }
+.book-shelf { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(7.5rem, 16vw, 10rem); gap: .75rem;
+  overflow-x: auto; padding: .15rem .1rem .75rem; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.book-shelf .book-card { display: grid; align-content: start; gap: .5rem; min-width: 0; padding: .65rem; scroll-snap-align: start; }
+.book-shelf .book-cover { width: 100%; }
+.book-shelf.expanded { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr)); overflow: visible; }
 .text { white-space: pre-wrap; }
 .searchbar { flex: 1; display: flex; gap: .5rem; align-items: center; min-height: 3.25rem; }
 .searchbar[hidden], .topbar.searching > :not(.searchbar) { display: none; }
@@ -323,6 +328,7 @@ let db = fresh();
 let activeThread = null;
 const closedThreads = new Set();
 const expandedCommentThreads = new Set();
+const expandedBookShelves = new Set();
 let pendingCover = "";
 
 
@@ -352,6 +358,14 @@ const storyList = (list, action, base) => list.map((s) => {
   return `<a class="card book-card" href="#${base}/${esc(s.id)}"><span class="book-cover">${cover}</span>
     <span class="book-info"><strong class="book-title">${esc(s.title)}</strong><span class="book-author">${esc(author)}</span></span></a>`;
 }).join("");
+const bookShelf = (books, key, heading) => {
+  const expanded = expandedBookShelves.has(key);
+  const controls = books.length > 5
+    ? `<button type="button" class="view-all" data-action="toggle-book-shelf" data-shelf="${key}" aria-expanded="${expanded}">${expanded ? "Show less" : "View all"}</button>`
+    : "";
+  return `<div class="section-heading"><h2>${heading}</h2>${controls}</div>` +
+    (books.length ? `<div class="book-shelf${expanded ? " expanded" : ""}">${storyList(books, "", "read")}</div>` : empty("No books to show yet."));
+};
 
 function streakCard() {
   if (db.last < today() - 1) db.streak = 0;
@@ -431,10 +445,9 @@ const pages = {
     const hour = new Date().getHours();
     const greet = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
     return `<section>${title(`${greet}${db.name ? `, ${esc(db.name)}` : ""}!`)}<p>Ready to start your first story?</p></section>
-      ${streakCard()}<h2>New Chapter Drops</h2>
-      ${drops.length ? storyList(drops, "Continue Reading", "read") : empty("No new chapters yet.", "#create", "Create a story")}
-      <h2>Fresh Picks</h2>
-      ${freshPicks.length ? storyList(freshPicks, "Read", "read") : empty("No newly published books yet.")}
+      ${streakCard()}
+      ${bookShelf(drops, "drops", "New Chapter Drops")}
+      ${bookShelf(freshPicks, "fresh-picks", "Fresh Picks")}
       <div class="section-heading"><h2>Wall Updates</h2><button class="view-all" type="button" data-action="view-wall">View All</button></div>
       ${form("post", field("Share an update", "text"), "Post")}
       ${wallSection()}
@@ -572,6 +585,12 @@ view.addEventListener("click", async (e) => {
     }
     if (action === "more-comments") {
       expandedCommentThreads.add(control.dataset.post);
+      render();
+    }
+    if (action === "toggle-book-shelf") {
+      const key = control.dataset.shelf;
+      if (expandedBookShelves.has(key)) expandedBookShelves.delete(key);
+      else expandedBookShelves.add(key);
       render();
     }
     if (action === "view-wall") {
