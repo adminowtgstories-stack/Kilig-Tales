@@ -106,6 +106,8 @@ h1 { font-size: 1.6rem; padding-left: .5rem; }
 .wall-comment-copy b { margin-right: .35rem; }
 .wall-comment-copy small { color: #0008; }
 .wall-comment-copy p { margin: .15rem 0 0; }
+.wall-comment-replies { margin: .1rem 0 0 1.15rem; padding-left: .55rem; border-left: 2px solid #9f182d33; }
+.wall-comment-reply { border: 0; background: none; color: var(--red); padding: 0; font: inherit; font-size: .82rem; font-weight: 800; cursor: pointer; }
 .wall-comment-form { display: grid; grid-template-columns: 2.25rem 1fr auto; gap: .55rem; align-items: center; }
 .wall-comment-form input { min-width: 0; border: 0; border-bottom: 1px solid #9f182d66; border-radius: 0; padding: .35rem .15rem; background: transparent; }
 .wall-comment-form button { border: 0; background: none; color: var(--red); font: inherit; font-weight: 800; cursor: pointer; }
@@ -742,7 +744,7 @@ async function startCloud() {
   live(query(collection(fs, "users"), limit(200)), (snap) => {
     members = snap.docs.filter((d) => d.id !== me()).map((d) => ({ uid: d.id, ...d.data() }));
   });
-  live(query(collection(fs, "posts"), orderBy("at", "desc"), limit(50)), (snap) => {
+  live(query(collection(fs, "posts"), orderBy("at", "desc"), limit(200)), (snap) => {
     feed = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
   });
   onSnapshot(streakRef(), (snap) => { if (takeStreak(snap.data())) refresh(); }, cloudError);
@@ -897,21 +899,50 @@ const allPosts = () => {
   }).sort((a, b) => b.at - a.at);
 };
 const isMine = (p) => !p.uid || p.uid === me();
+function threadIsOpen(rootKey) {
+  if (activeThread === rootKey) return true;
+  let target = allPosts().find((post) => postKey(post) === activeThread);
+  const seen = new Set();
+  while (target && !seen.has(postKey(target))) {
+    seen.add(postKey(target));
+    if (target.replyTo === rootKey) return true;
+    target = allPosts().find((post) => postKey(post) === target.replyTo);
+  }
+  return false;
+}
 function postCard(p) {
   const person = isMine(p) ? db : members.find((m) => m.uid === p.uid) || p;
-  const key = esc(postKey(p));
+  const rawKey = postKey(p);
+  const key = esc(rawKey);
   const reactions = db.reactions?.[key] || {};
   const photo = /^data:image\/jpeg;base64,|^https?:\/\//.test(person.photo || "")
     ? `<img src="${esc(person.photo)}" alt="">`
     : `<svg aria-hidden="true"><use href="#i-user"/></svg>`;
-  const comments = allPosts().filter((reply) => reply.replyTo === key || reply.replyTo === String(p.at)).map((reply) => {
+  const commentCard = (reply) => {
+    const replyKey = postKey(reply);
     const replyPerson = isMine(reply) ? db : members.find((m) => m.uid === reply.uid) || reply;
     const replyPhoto = /^data:image\/jpeg;base64,|^https?:\/\//.test(replyPerson.photo || "")
       ? `<img src="${esc(replyPerson.photo)}" alt="">`
       : `<svg aria-hidden="true"><use href="#i-user"/></svg>`;
-    return `<div class="wall-comment"><div class="wall-comment-avatar">${replyPhoto}</div><div class="wall-comment-copy"><b>${esc(replyPerson.name || "Member")}</b><small>${when(reply.at)}</small><p>${esc(reply.text)}</p></div></div>`;
-  }).join("");
-  const commentSection = activeThread === key ? `<div class="wall-comments" data-comment-post="${key}">
+    const replies = allPosts().filter((child) => child.replyTo === replyKey).map(commentCard).join("");
+    const replyForm = activeThread === replyKey ? `<form class="wall-comment-form" data-form="thread" data-post="${esc(replyKey)}" data-comment-post="${esc(replyKey)}">
+        <div class="wall-comment-avatar">${/^data:image\/jpeg;base64,|^https?:\/\//.test(db.photo || "") ? `<img src="${esc(db.photo)}" alt="">` : `<svg aria-hidden="true"><use href="#i-user"/></svg>`}</div>
+        <input name="reply" aria-label="Write a reply" placeholder="Write a reply…" autocomplete="off">
+        <button type="submit">Reply</button>
+      </form>` : "";
+    return `<div class="wall-comment" data-comment="${esc(replyKey)}">
+      <div class="wall-comment-avatar">${replyPhoto}</div>
+      <div class="wall-comment-copy">
+        <b>${esc(replyPerson.name || "Member")}</b><small>${when(reply.at)}</small>
+        <p>${esc(reply.text)}</p>
+        <button type="button" class="wall-comment-reply" data-action="reply" data-post="${esc(replyKey)}" aria-label="Reply to this comment">Reply</button>
+        ${replies ? `<div class="wall-comment-replies">${replies}</div>` : ""}
+        ${replyForm}
+      </div>
+    </div>`;
+  };
+  const comments = allPosts().filter((reply) => reply.replyTo === rawKey || reply.replyTo === String(p.at)).map(commentCard).join("");
+  const commentSection = threadIsOpen(rawKey) ? `<div class="wall-comments" data-comment-post="${key}">
       ${comments}
       <form class="wall-comment-form" data-form="thread" data-post="${key}">
         <div class="wall-comment-avatar">${/^data:image\/jpeg;base64,|^https?:\/\//.test(db.photo || "") ? `<img src="${esc(db.photo)}" alt="">` : `<svg aria-hidden="true"><use href="#i-user"/></svg>`}</div>
@@ -953,7 +984,7 @@ async function sharePost(post) {
 pages.user = (uid) => {
   const person = members.find((m) => m.uid === uid);
   if (!person) return title("Member") + empty("This profile isn’t available.", "#home", "Back home");
-  const books = community.filter((s) => s.ownerId === uid), posts = feed.filter((p) => p.uid === uid);
+  const books = community.filter((s) => s.ownerId === uid), posts = feed.filter((p) => p.uid === uid && !p.replyTo);
   const links = (person.links || []).filter((l) => /^https:\/\//i.test(l.url))
     .map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a>`).join("");
   const photo = /^data:image\/jpeg;base64,/.test(person.photo || "")
