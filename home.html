@@ -70,8 +70,12 @@ h1 { font-size: 1.6rem; padding-left: .5rem; }
 .post time { margin-left: auto; font-size: .8rem; color: #0008; }
 .avatar { width: 4.5rem; aspect-ratio: 1; border-radius: 50%; background: #86d3fb; display: grid; place-items: center; }
 .avatar svg { width: 70%; height: 70%; }
-.community-highlights { display: grid; gap: .75rem; }
-.community-people { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .65rem; }
+.community-members { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 1rem .65rem; }
+.community-member { min-width: 0; display: grid; justify-items: center; gap: .4rem; color: var(--ink); text-align: center; text-decoration: none; }
+.community-member-photo { width: 4rem; aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: #86d3fb; }
+.community-member-photo img { width: 100%; height: 100%; object-fit: cover; }
+.community-member-photo svg { width: 68%; height: 68%; fill: #2d211d; }
+.community-member span { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; }
 .wall-thread { display: grid; gap: .65rem; max-height: 22rem; overflow-y: auto; padding-right: .15rem; }
 .wall-thread:not(.expanded) .wall-post:nth-of-type(n + 4) { display: none; }
 .wall-thread article.card { padding: .85rem; }
@@ -360,15 +364,17 @@ const bookShelf = (books, key, heading) => {
   return `<div class="section-heading"><h2>${heading}</h2>${controls}</div>` +
     (books.length ? `<div class="book-shelf${expanded ? " expanded" : ""}">${storyList(books, "", "read")}</div>` : empty("No books to show yet."));
 };
-function communityHighlights() {
-  const people = members.filter((person) => person.name || person.handle).slice(0, 4);
-  if (!community.length && !people.length) return "";
-  return `<section class="community-highlights" aria-labelledby="community-highlights-title">
-    <div class="section-heading"><h2 id="community-highlights-title">Community Highlights</h2></div>
-    ${community.length ? bookShelf(community, "community-highlights", "Stories from the community") : ""}
-    ${people.length ? `<h3>Meet the community</h3><div class="community-people">${people.map((person) =>
-      `<a class="card person" href="#user/${esc(person.uid)}"><b>${esc(person.name || "Reader")}</b><br><span>@${esc(person.handle || "member")}</span></a>`
-    ).join("")}</div>` : ""}
+function meetCommunity() {
+  const people = members;
+  return `<section aria-labelledby="meet-community-title">
+    <h2 id="meet-community-title">Meet the Community</h2>
+    ${people.length ? `<div class="community-members">${people.map((person) => {
+      const photo = /^data:image\/(?:jpeg|png|webp);base64,|^https?:\/\//i.test(person.photo || "")
+        ? `<img src="${esc(person.photo)}" alt="">`
+        : `<svg aria-hidden="true"><use href="#i-user"/></svg>`;
+      return `<a class="community-member" href="#user/${esc(person.uid)}" aria-label="View @${esc(person.handle || "member")}'s profile">
+        <span class="community-member-photo">${photo}</span><span>@${esc(person.handle || "member")}</span></a>`;
+    }).join("")}</div>` : empty("No community members yet.") }
   </section>`;
 }
 
@@ -456,7 +462,7 @@ const pages = {
       <div class="section-heading"><h2>Wall Updates</h2><button class="view-all" type="button" data-action="view-wall">View All</button></div>
       ${form("post", field("Share an update", "text"), "Post")}
       ${wallSection()}
-      ${communityHighlights()}`;
+      ${meetCommunity()}`;
   },
   library: () => title("Library") +
     (db.stories.length ? storyList(byNewest(), "Read", "read") : empty("Your library is empty.", "#create", "Create a story")),
@@ -726,7 +732,7 @@ box.addEventListener("input", () => {
   if (!q) return render();
   const has = (...values) => values.some((v) => String(v || "").toLowerCase().includes(q));
   const books = [...db.stories, ...community].filter((s) => has(s.title, s.about, s.author || db.name, s.handle || db.handle));
-  const people = [{ name: db.name, handle: db.handle }, ...members].filter((u) => has(u.name, u.handle));
+  const people = members.filter((u) => has(u.name, u.handle));
   view.innerHTML = `<p aria-live="polite">${books.length + people.length} result(s)</p>` +
     (people.length ? "<h2>People</h2>" + people.map((u) =>
       `<a class="card person" href="${u.uid ? `#user/${esc(u.uid)}` : "page.html#profile"}"><b>${esc(u.name)}</b><br>@${esc(u.handle || "member")}</a>`).join("") : "") +
@@ -833,8 +839,8 @@ async function startCloud() {
       return { ...data, id: d.id, ownerId: data.uid, chapters: chapterCache.get(`${d.id}:${data.updated}`) };
     }));
   });
-  live(query(collection(fs, "users"), limit(200)), (snap) => {
-    members = snap.docs.filter((d) => d.id !== me()).map((d) => ({ uid: d.id, ...d.data() }));
+  live(collection(fs, "users"), (snap) => {
+    members = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
   });
   live(query(collection(fs, "posts"), orderBy("at", "desc"), limit(200)), (snap) => {
     feed = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
