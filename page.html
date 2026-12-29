@@ -53,6 +53,8 @@ ul, ol { list-style: none; }
 .topbar .actions .icon { width: 2rem; height: 2rem; }
 .topbar .actions > * { display: grid; place-items: center; }
 .topbar .actions .iconbtn { width: 2rem; height: 2rem; }
+.topbar .settings-link { font-size: 1.5rem; line-height: 1; }
+body:not(.mine) .topbar .settings-link { display: none; }
 
 main { max-width: var(--content-width); margin: 0 auto; padding: 1.75rem .75rem calc(var(--bar) + 2rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 h1 { font-size: 1.6rem; padding-left: .5rem; }
@@ -164,6 +166,24 @@ body.mine .actions { margin-left: auto; }
 .counts { display: flex; gap: 2rem; margin-top: .5rem; color: var(--red); }
 .counts span { display: grid; } .counts b { font-size: 1.2rem; }
 .avatar.big { width: 6rem; flex: none; background: var(--blush); border: 2px solid var(--red); color: var(--red); }
+.me > div { min-width: 0; }
+.me > .avatar { width: 100px; height: 100px; box-sizing: border-box; margin-left: auto; }
+.profile-story-shelf { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(8rem, 10rem); gap: .75rem; overflow-x: auto; padding: .15rem .1rem .75rem; scroll-snap-type: x mandatory; }
+.profile-story-card { display: grid; align-content: start; gap: .5rem; min-width: 0; padding: .65rem; scroll-snap-align: start; }
+.profile-story-card .book-cover { width: 100%; }
+.profile-story-card .book-info { align-content: start; }
+.profile-collection-section { display: grid; gap: .65rem; }
+.profile-collection-shelf { display: grid; gap: .65rem; }
+.profile-collection-card { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; gap: .85rem; padding: .75rem; }
+.profile-collection-covers { position: relative; display: flex; align-items: center; min-width: 0; }
+.profile-collection-cover { display: grid; width: 4.5rem; aspect-ratio: 5 / 7; flex: none; overflow: hidden; place-items: center; border: 1px solid #9f182d33; border-radius: .4rem; background: var(--red); color: var(--bg); box-shadow: inset 0 0 0 4px #0002; }
+.profile-collection-cover img { width: 100%; height: 100%; object-fit: cover; }
+.profile-collection-cover.peek { width: 3rem; margin-left: -1.2rem; opacity: .8; }
+.profile-collection-cover.peek:nth-child(n + 4) { display: none; }
+.profile-collection-info { display: grid; min-width: 0; gap: .25rem; }
+.profile-collection-info p { font-size: .8rem; }
+.profile-collection-stats, .profile-collection-tags { color: var(--red); font-size: .75rem; }
+.profile-collection-tags { display: flex; flex-wrap: wrap; gap: .25rem .4rem; }
 .links { display: flex; gap: 1rem; text-transform: capitalize; color: var(--red); font-weight: 700; }
 .actions3 { display: flex; gap: .6rem; } .actions3 .btn { flex: 1; text-align: center; }
 .btn.outline { background: var(--bg); color: var(--red); border: 2px solid var(--red); }
@@ -253,6 +273,7 @@ label.photo:focus-within { outline: none; }
     <div class="actions">
       <button id="search-open" class="iconbtn" type="button" aria-label="Search"><svg class="icon"><use href="#i-search"/></svg></button>
       <a href="#messages" aria-label="Messages"><svg class="icon"><use href="#i-chat"/></svg></a>
+      <a class="settings-link" href="#settings" aria-label="Settings">⚙️</a>
       <a href="#notifications" aria-label="Notifications"><svg class="icon"><use href="#i-bell"/></svg></a>
     </div>
     <div id="searchbar" class="searchbar" role="search" hidden>
@@ -302,7 +323,7 @@ const OLD_KEY = "kiligTalesV2";
 let KEY = OLD_KEY; // becomes one key per account after sign-in
 const fresh = () => ({ name: "", handle: "", streak: 0, last: 0, stories: [], posts: [] });
 let db = fresh();
-let activeThread = null;
+let activeThread = null, profileStoriesExpanded = false;
 const expandedCommentThreads = new Set();
 
 
@@ -332,6 +353,50 @@ const storyList = (list, action, base) => list.map((s) => {
   return `<a class="card book-card" href="#${base}/${esc(s.id)}"><span class="book-cover">${cover}</span>
     <span class="book-info"><strong class="book-title">${esc(s.title)}</strong><span class="book-author">${esc(author)}</span></span></a>`;
 }).join("");
+const publicCollections = (items) => Array.isArray(items) ? items.filter((item) =>
+  item && typeof item === "object" && !Array.isArray(item) &&
+  item.isPublic !== false && item.public !== false &&
+  item.visibility !== "private" && item.privacy !== "private") : [];
+function profileCollectionShelf(items, heading, emptyMessage) {
+  if (!items.length && !emptyMessage) return "";
+  const cards = items.map((item) => {
+    const stories = Array.isArray(item.stories) ? item.stories : [];
+    const covers = [
+      item.cover, item.coverUrl, ...(Array.isArray(item.covers) ? item.covers : []),
+      ...stories.map((story) => story && typeof story === "object" ? story.cover || story.coverUrl : "")
+    ].filter((cover) => typeof cover === "string" && /^(data:image\/(?:jpeg|png|webp);base64,|https?:\/\/)/i.test(cover));
+    const storyCount = Number(item.storyCount ?? item.count ?? (Array.isArray(item.storyIds) ? item.storyIds.length : stories.length)) || 0;
+    const titleText = String(item.title || item.name || (heading === "Series" ? "Untitled series" : "Untitled list"));
+    const blurb = String(item.blurb || item.description || item.about || "");
+    const tags = Array.isArray(item.tags) ? item.tags.filter((tag) => typeof tag === "string" && tag.trim()) : [];
+    const coverCard = (src, extra = "") => `<span class="profile-collection-cover${extra}">${src
+      ? `<img src="${esc(src)}" alt="">` : `<svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>`}</span>`;
+    return `<article class="card profile-collection-card">
+      <div class="profile-collection-covers">${coverCard(covers[0] || "")}${covers.slice(1, 4).map((src) => coverCard(src, " peek")).join("")}</div>
+      <div class="profile-collection-info"><h3>${esc(titleText)}</h3><span class="profile-collection-stats">${storyCount} ${storyCount === 1 ? "story" : "stories"}</span>
+        ${blurb ? `<p>${esc(blurb)}</p>` : ""}${tags.length ? `<div class="profile-collection-tags">${tags.map((tag) => `<span>#${esc(tag)}</span>`).join("")}</div>` : ""}
+      </div>
+    </article>`;
+  }).join("");
+  return `<section class="profile-collection-section" aria-label="${heading}"><h2 class="accent">${heading}</h2>
+    ${cards ? `<div class="profile-collection-shelf">${cards}</div>` : empty(emptyMessage)}</section>`;
+}
+function profileWorks(stories, handle, readingLists, series) {
+  const visibleStories = profileStoriesExpanded ? stories : stories.slice(0, 5);
+  const shelf = visibleStories.length
+    ? `<div class="profile-story-shelf">${visibleStories.map((story) => {
+      const cover = /^(data:image\/(?:jpeg|png|webp);base64,|https?:\/\/)/i.test(story.cover || "")
+        ? `<img src="${esc(story.cover)}" alt="">` : "";
+      return `<a class="card profile-story-card" href="#read/${esc(story.id)}"><span class="book-cover">${cover}</span>
+        <span class="book-info"><strong class="book-title">${esc(story.title || "Untitled story")}</strong><span class="book-author">${esc(story.author || handle)}</span></span></a>`;
+    }).join("")}</div>` : empty("No posts yet.");
+  const more = stories.length > 5
+    ? `<button type="button" class="view-all" data-action="toggle-profile-stories">${profileStoriesExpanded ? "View less" : "View more"}</button>` : "";
+  const lists = publicCollections(readingLists), publicSeries = publicCollections(series);
+  return `<div class="section-heading"><h2 class="accent">Stories by ${esc(handle || "username")}</h2>${more}</div>${shelf}
+    ${profileCollectionShelf(lists, "Reading Lists", "")}
+    ${profileCollectionShelf(publicSeries, "Series", "No series yet.")}`;
+}
 
 function streakCard() {
   if (db.last < today() - 1) db.streak = 0;
@@ -362,7 +427,7 @@ function profileView(tab, visitor) {
   const links = linksOf().map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a>`).join("");
   const about = db.about || "No introduction yet.";
   const head = `<section class="me"><div>
-      <h1>${esc(db.name || "Your name")}</h1><p><em>@${esc(db.handle || "username")}</em></p>
+      <h1>${esc(db.name || "Your name")}</h1><p><em>${esc(db.handle || "username")}</em></p>
       <p class="small">📍 ${esc(db.location || "No location yet")}</p>
       <p class="counts"><span><b>0</b>Followers</span><span><b>0</b>Following</span></p></div>
       ${avatar()}</section>
@@ -371,7 +436,7 @@ function profileView(tab, visitor) {
       <p class="links">${links}</p></section>
     <div class="actions3">${visitor
       ? `<button class="btn" data-action="follow">Follow</button><button class="btn" data-action="soon">Message</button><button class="btn outline" data-action="soon">Block</button>`
-      : `<a class="btn" href="#edit">Edit profile</a><a class="btn outline" href="#visitor">View as visitor</a>`}</div>
+      : `<a class="btn" href="#edit">Edit profile</a>`}</div>
     <nav class="tabs" aria-label="Profile sections">${["works", "wall", "gifts"].map((t) =>
       `<a href="#${base}/${t}" ${t === tab || (t === "works" && tab === "drafts") ? 'aria-current="true"' : ""}>${t[0].toUpperCase() + t.slice(1)}</a>`).join("")}</nav>`;
   if (tab === "wall") return head + (visitor ? "" : form("post", field("Share an update", "text", "", true) +
@@ -379,9 +444,11 @@ function profileView(tab, visitor) {
     (allPosts().filter((p) => isMine(p) && (!visitor || !p.followers)).map(postCard).join("") || nothing());
   if (tab === "gifts") return head + giftsView(visitor);
   const drafts = tab === "drafts" && !visitor;
-  const list = byNewest().filter((s) => (s.chapters.length === 0) === drafts);
-  return head + (visitor ? "" : `<div class="toggle"><a href="#profile/works" ${drafts ? "" : 'aria-current="true"'}>Published</a><a href="#profile/drafts" ${drafts ? 'aria-current="true"' : ""}>Drafts</a></div>`) +
-    (list.length ? storyList(list, drafts ? "Add chapter" : "Read", drafts ? "write" : "read") : nothing());
+  const list = byNewest().filter((s) => drafts ? !s.chapters?.length : Boolean(s.chapters?.length));
+  const works = drafts
+    ? `<h2 class="accent">Drafts</h2>${list.length ? storyList(list, "Add chapter", "write") : nothing()}`
+    : profileWorks(list, db.handle || "username", db.readingLists, db.series);
+  return head + (visitor ? "" : `<div class="toggle"><a href="#profile/works" ${drafts ? "" : 'aria-current="true"'}>Published</a><a href="#profile/drafts" ${drafts ? 'aria-current="true"' : ""}>Drafts</a></div>`) + works;
 }
 
 function giftsView(visitor) {
@@ -499,6 +566,11 @@ view.addEventListener("click", async (e) => {
   const action = e.target.dataset.action;
   if (!action) return;
   try {
+    if (action === "toggle-profile-stories") {
+      profileStoriesExpanded = !profileStoriesExpanded;
+      render();
+      return;
+    }
     if (action === "reply") {
       activeThread = activeThread === e.target.dataset.post ? null : e.target.dataset.post;
       render();
@@ -635,7 +707,7 @@ view.addEventListener("click", (e) => {
 });
 
 document.getElementById("back").addEventListener("click", () => history.back());
-addEventListener("hashchange", () => { toggleSearch(false); render(); scrollTo(0, 0); });
+addEventListener("hashchange", () => { profileStoriesExpanded = false; toggleSearch(false); render(); scrollTo(0, 0); });
 
 // ---- Online database (Cloud Firestore): public profiles and published stories ----
 const fs = getFirestore(getApp());
@@ -649,7 +721,8 @@ const cloudError = (error) => {
 };
 
 const publishProfile = () => setDoc(doc(fs, "users", me()), { name: db.name || "Member", about: db.about || "",
-  location: db.location || "", links: linksOf().slice(0, 10), photo: db.photo || "" }, { merge: true }).catch(cloudError);
+  location: db.location || "", links: linksOf().slice(0, 10), photo: db.photo || "",
+  readingLists: publicCollections(db.readingLists), series: publicCollections(db.series) }, { merge: true }).catch(cloudError);
 
 // Drafts (no chapters) stay on this device. Story first, because the rules check its owner.
 async function publish(story) {
@@ -701,7 +774,9 @@ function refresh() {
 async function startCloud() {
   try {
     const mine = (await getDoc(doc(fs, "users", me()))).data() || {};
-    for (const key of ["name", "about", "location", "links", "photo"]) if (mine[key] !== undefined) db[key] = mine[key];
+    for (const key of ["name", "about", "location", "links", "photo", "readingLists", "series"]) {
+      if (mine[key] !== undefined) db[key] = mine[key];
+    }
     handleAt = mine.handleAt?.toMillis() || 0;
     if (handleAt) db.handle = mine.handle;
     else {
@@ -879,7 +954,7 @@ function postCard(p) {
     ? `<button type="button" class="wall-comment-reply" data-action="more-comments" data-post="${esc(rawKey)}">View ${rootComments.length - 5} more comments</button>`
     : "";
   const commentSection = threadIsOpen(rawKey) ? `<div>${moreComments}${comments}<form class="wall-comment-form" data-form="thread" data-post="${esc(rawKey)}"><div class="wall-comment-avatar"></div><input name="reply" aria-label="Write a comment" placeholder="Write a comment…"><button type="submit">Reply</button></form></div>` : "";
-  return `<article class="card"><a href="${isMine(p) ? "page.html#profile" : `#user/${esc(p.uid)}`}"><b>${esc(person.name || "Member")}</b> @${esc(person.handle || "member")}</a>
+  return `<article class="card"><a href="${isMine(p) ? "page.html#profile" : `#user/${esc(p.uid)}`}"><b>${esc(person.name || "Member")}</b> ${esc(person.handle || "member")}</a>
     <small>${when(p.at)}${p.followers ? ", followers only" : ""}</small><p class="text">${esc(p.text)}</p>
     <button type="button" class="wall-comment-reply" data-action="reply" data-post="${esc(rawKey)}">Comment</button>${commentSection}</article>`;
 }
@@ -901,10 +976,10 @@ pages.user = (uid) => {
     .map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a>`).join("");
   const photo = /^data:image\/jpeg;base64,/.test(person.photo || "")
     ? `<img src="${esc(person.photo)}" alt="">` : `<svg aria-hidden="true"><use href="#i-user"/></svg>`;
-  return `<section class="me"><div>${title(esc(person.name))}<p><em>@${esc(person.handle || "member")}</em></p>
+  return `<section class="me"><div>${title(esc(person.name || "Member"))}<p><em>${esc(person.handle || "member")}</em></p>
       ${person.location ? `<p>📍 ${esc(person.location)}</p>` : ""}</div><span class="avatar big">${photo}</span></section>
-    <p class="text">${esc(person.about || "")}</p><p class="links">${links}</p><h2>Books</h2>` +
-    (books.length ? storyList(books, "Read", "read") : empty("No published books yet.")) +
+    <p class="text">${esc(person.about || "")}</p><p class="links">${links}</p>` +
+    profileWorks(books, person.handle || "member", person.readingLists, person.series) +
     "<h2>Wall</h2>" + (posts.map(postCard).join("") || empty("No updates yet."));
 };
 
