@@ -71,10 +71,7 @@ h1 { font-size: 1.6rem; padding-left: .5rem; }
 .avatar { width: 4.5rem; aspect-ratio: 1; border-radius: 50%; background: #86d3fb; display: grid; place-items: center; }
 .avatar svg { width: 70%; height: 70%; }
 .community-highlights { display: grid; gap: .75rem; }
-.highlight-card { padding: 1rem; background: var(--blush); border: 1px solid var(--red); border-radius: 1.25rem; }
-.highlight-card h3 { margin-bottom: .35rem; color: var(--red); }
-.highlight-card p { font-size: .85rem; }
-.highlight-card ul { display: grid; gap: .35rem; margin-top: .65rem; font-size: .85rem; }
+.community-people { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .65rem; }
 .wall-thread { display: grid; gap: .65rem; max-height: 22rem; overflow-y: auto; padding-right: .15rem; }
 .wall-thread:not(.expanded) .wall-post:nth-of-type(n + 4) { display: none; }
 .wall-thread article.card { padding: .85rem; }
@@ -124,13 +121,16 @@ h1 { font-size: 1.6rem; padding-left: .5rem; }
 .site-footer { max-width: var(--content-width); margin: 0 auto; padding: 1.5rem .75rem calc(var(--bar) + env(safe-area-inset-bottom) + 1.5rem);
   border-top: 1px solid #9f182d33; color: var(--red); display: grid; justify-items: center; gap: .75rem; text-align: center; font-size: .8rem; }
 .site-footer-main { display: grid; justify-items: center; gap: .65rem; }
-.footer-app, .footer-stores, .footer-nav { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5rem .85rem; }
-.footer-app h2 { font-size: .85rem; }
+.footer-nav { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5rem .85rem; }
 .footer-unavailable { display: inline-flex; gap: .25rem; align-items: baseline; opacity: .72; }
 .footer-unavailable small { font-size: .7rem; }
 .footer-nav a { text-decoration: none; }
 .footer-nav a:hover { text-decoration: underline; }
 .footer-copyright { color: var(--ink); opacity: .65; font-size: .75rem; }
+.store-options { display: grid; gap: .75rem; }
+.store-option { padding: 1rem; text-align: center; }
+.store-option h2 { margin-bottom: .35rem; }
+.store-option p { margin-bottom: .75rem; font-size: .85rem; }
 body.sub .site-footer { padding-bottom: 1.25rem; }
 
 svg[hidden] { display: none; }
@@ -282,14 +282,8 @@ label.photo:focus-within { outline: 3px solid var(--red); }
 
   <footer class="site-footer">
     <div class="site-footer-main">
-      <section class="footer-app" aria-labelledby="footer-app-title">
-        <h2 id="footer-app-title">Get the App</h2>
-        <div class="footer-stores">
-          <span class="footer-unavailable">Google Play <small>Coming soon</small></span>
-          <span class="footer-unavailable">App Store <small>Coming soon</small></span>
-        </div>
-      </section>
       <nav class="footer-nav" aria-label="Footer">
+        <a href="home.html#get-app">Get the App</a>
         <a href="page.html#terms">Terms</a>
         <span class="footer-unavailable">Privacy <small>Coming soon</small></span>
         <span class="footer-unavailable">Accessibility <small>Coming soon</small></span>
@@ -366,6 +360,17 @@ const bookShelf = (books, key, heading) => {
   return `<div class="section-heading"><h2>${heading}</h2>${controls}</div>` +
     (books.length ? `<div class="book-shelf${expanded ? " expanded" : ""}">${storyList(books, "", "read")}</div>` : empty("No books to show yet."));
 };
+function communityHighlights() {
+  const people = members.filter((person) => person.name || person.handle).slice(0, 4);
+  if (!community.length && !people.length) return "";
+  return `<section class="community-highlights" aria-labelledby="community-highlights-title">
+    <div class="section-heading"><h2 id="community-highlights-title">Community Highlights</h2></div>
+    ${community.length ? bookShelf(community, "community-highlights", "Stories from the community") : ""}
+    ${people.length ? `<h3>Meet the community</h3><div class="community-people">${people.map((person) =>
+      `<a class="card person" href="#user/${esc(person.uid)}"><b>${esc(person.name || "Reader")}</b><br><span>@${esc(person.handle || "member")}</span></a>`
+    ).join("")}</div>` : ""}
+  </section>`;
+}
 
 function streakCard() {
   if (db.last < today() - 1) db.streak = 0;
@@ -451,21 +456,7 @@ const pages = {
       <div class="section-heading"><h2>Wall Updates</h2><button class="view-all" type="button" data-action="view-wall">View All</button></div>
       ${form("post", field("Share an update", "text"), "Post")}
       ${wallSection()}
-      <section class="community-highlights" aria-labelledby="community-highlights-title">
-        <div class="section-heading"><h2 id="community-highlights-title">Community Highlights</h2><button class="view-all" type="button" data-action="soon">View All</button></div>
-        <article class="highlight-card">
-          <h3>Featured Writer Spotlight</h3>
-          <p>Celebrate standout writers across the community.</p>
-          <ul>
-            <li><b>Most Read Writer</b> - highest readership</li>
-            <li><b>Most Published Writer</b> - 5+ published books</li>
-          </ul>
-        </article>
-        <article class="highlight-card">
-          <h3>Top Gifter Spotlight</h3>
-          <p>Recognizing our community's top gifters, with exclusive promo and coupon perks.</p>
-        </article>
-      </section>`;
+      ${communityHighlights()}`;
   },
   library: () => title("Library") +
     (db.stories.length ? storyList(byNewest(), "Read", "read") : empty("Your library is empty.", "#create", "Create a story")),
@@ -527,7 +518,13 @@ const pages = {
     <h2>Conduct</h2><p>No harassment, plagiarism, illegal content or sexual content involving minors.</p>
     <h2>Your data</h2><p>Sign-in details are handled by Google Firebase. Stories are currently saved only in your browser.</p></div>`,
   messages: () => title("Messages") + empty("No messages yet."),
-  notifications: () => title("Notifications") + empty("No notifications yet.")
+  notifications: () => title("Notifications") + empty("No notifications yet."),
+  "get-app": () => title("Get the Kilig Tales App") +
+    `<p>Take your favorite stories with you. Choose your app store below.</p>
+    <div class="store-options">
+      <section class="card store-option"><h2>Google Play</h2><p>The Android app is coming soon.</p><button class="btn" type="button" disabled>Coming soon</button></section>
+      <section class="card store-option"><h2>App Store</h2><p>The iPhone and iPad app is coming soon.</p><button class="btn" type="button" disabled>Coming soon</button></section>
+    </div>`
 };
 
 function render() {
