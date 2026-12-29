@@ -30,7 +30,7 @@ document.addEventListener("DOMContentLoaded", () => {
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { min-height: 100vh; font-family: "Open Sauce", system-ui, sans-serif; color: var(--pink); background: linear-gradient(135deg, #f7c6d2 0, var(--red) 25%, var(--red) 75%, #f7c6d2 100%) fixed; }
 main { max-width: 26rem; margin: 0 auto; padding: 2.5rem 2.5rem 2rem; display: grid; gap: .9rem; text-align: center; }
-.logo { height: 8rem; margin: auto; border-radius: 10px; }
+.logo { height: 8rem; margin: auto; }
 h1 { font: 400 1.7rem Rosarivo, Georgia, serif; margin-bottom: 1.5rem; }
 form, .social { display: grid; gap: .9rem; }
 .field { position: relative; }
@@ -51,7 +51,7 @@ button.link, .eye { background: none; border: 0; color: inherit; font: inherit; 
 [hidden] { display: none !important; }
 #loading { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: #fdf0e9; opacity: 1; transition: opacity .35s ease; }
 #loading.fade-out { opacity: 0; }
-#loading img { width: 108px; height: 108px; max-width: 120px; max-height: 120px; object-fit: contain; }
+#loading img { width: 220px; height: 220px; max-width: 65vw; max-height: 65vw; object-fit: contain; }
 :focus { outline: none; }
 :focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(158, 27, 36, 0.35); }
 .field input { padding-right: 3.5rem; }
@@ -63,7 +63,7 @@ button.link, .eye { background: none; border: 0; color: inherit; font: inherit; 
 <body>
 <div id="loading" role="status" aria-label="Loading"><img id="random-loading" src="./loading.svg" alt=""></div>
 <main>
-  <img class="logo" src="./Google Play Logo Icon.png" alt="Kilig Tales">
+  <img class="logo" src="./Kilig Tales Logo (1).png" alt="Kilig Tales">
   <h1 id="heading">Welcome to Kilig Tales!</h1>
   <form id="auth" novalidate onsubmit="return false">
     <input id="email" type="email" placeholder="E-mail" aria-label="E-mail" autocomplete="email">
