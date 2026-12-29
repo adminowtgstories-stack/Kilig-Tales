@@ -91,8 +91,7 @@ h1 { font-size: 1.6rem; padding-left: .5rem; }
 .site-footer { max-width: var(--content-width); margin: 0 auto; padding: 1.5rem .75rem calc(var(--bar) + env(safe-area-inset-bottom) + 1.5rem);
   border-top: 1px solid #9f182d33; color: var(--red); display: grid; justify-items: center; gap: .75rem; text-align: center; font-size: .8rem; }
 .site-footer-main { display: grid; justify-items: center; gap: .65rem; }
-.footer-app, .footer-stores, .footer-nav { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5rem .85rem; }
-.footer-app h2 { font-size: .85rem; }
+.footer-nav { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5rem .85rem; }
 .footer-unavailable { display: inline-flex; gap: .25rem; align-items: baseline; opacity: .72; }
 .footer-unavailable small { font-size: .7rem; }
 .footer-nav a { text-decoration: none; }
@@ -243,14 +242,8 @@ label.photo:focus-within { outline: 3px solid var(--red); }
 
   <footer class="site-footer">
     <div class="site-footer-main">
-      <section class="footer-app" aria-labelledby="footer-app-title">
-        <h2 id="footer-app-title">Get the App</h2>
-        <div class="footer-stores">
-          <span class="footer-unavailable">Google Play <small>Coming soon</small></span>
-          <span class="footer-unavailable">App Store <small>Coming soon</small></span>
-        </div>
-      </section>
       <nav class="footer-nav" aria-label="Footer">
+        <a href="home.html#get-app">Get the App</a>
         <a href="page.html#terms">Terms</a>
         <span class="footer-unavailable">Privacy <small>Coming soon</small></span>
         <span class="footer-unavailable">Accessibility <small>Coming soon</small></span>
